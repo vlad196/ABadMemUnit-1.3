@@ -8,12 +8,33 @@ It appears it's a multistep compile. You have to compile ObjLink.exe properly th
 
 A real README will come shortly, but until then:
 - Ensure your console has the Avatar update data. If you don't have an HDD, you may need to install the official offline System Update 17559 on a formatted USB. **Don't use LIVE to update, just in case Microsoft decides to patch this.**
-- No xex is included. You'll need to put an xex that does what you wish in the BadUpdatePayload folder (odds are, this is XeUnshackle or FreeMyXe)
+- A `default.xex` (e.g. XeUnshackle or FreeMyXe) may be included in the release/project; if you want a different payload, put your own `default.xex` in the `BadUpdatePayloaded` folder (replacing any existing one)
 - You can tell if the exploit is running by moving the cursor on the profile select screen. Additionally, the 2 LEDs on the ROL will occasionally swap. Attempting to back out of the selection screen or log in at this point will interfere with the exploit.
 - Don't log in to the exploit profile, **especially while on LIVE**. There is a PIN set to prevent accidental logins.
 - You should ensure that you are disconnected from both Wi-Fi and Ethernet before using this exploit to prevent LIVE bans. Ethernet is easy, but Wi-Fi requires you to either disconnect before turning off your console, or sacrifice the cold boot aspect (or just don't hook up the 360 to the internet at all).
 - Stage 2 is fully buildable start-to-finish without any trickery. If you want to modify stage1, hexedit the output into the avatar item from the release profile at address 0x2200. Stage0 is tricky to modify due to compression, but only shows the anti-scam text and performs a stack pivot and can safely be considered static.
-- Stage 3 should be built at 0x90110000 instead of 0x98030000. Additionally, you should pad up to 0x10000 bytes with `4E 80 00 20` to ensure the module used in the exploit can be properly unloaded.
+- Stage 3 should be built at 0x90110000 instead of 0x98030000. Historically, the old ASM Stage 3 had to be padded up to 0x10000 bytes with `4E 80 00 20` so the module could be properly unloaded; this legacy padding is **not** required for the v1.3 prebuilt `BadUpdateExploit-3rdStage.bin` (6768 bytes, no padding) — see the v1.3 section below.
+
+# BadUpdate v1.3 (перенос в ABadMemUnit)
+
+В проект перенесён апстрим **BadUpdate v1.3** (ветка `bibarub/avatar-v1.3`). Что изменилось:
+
+- **Stage1 — компактный загрузчик.** `Stage1/Avatar/BadUpdateExploit.asm` через ROP/`XeKeysReadFile` читает `BadUpdateExploit-Data.bin` в `RuntimeDataSegmentAddress` (`0x43570000`) и `BadUpdateExploit-2ndStage.bin` в `second_stage_chain_addressA` (`0x43270000`), затем делает stack pivot. Встроенного data-сегмента в Stage1 больше нет; `Stage1/Avatar/Avatar.asm` оставлен только с `XPhysicalAlloc`/`XSetThreadProcessor` и адресами (`RuntimeDataSegmentAddress`, `second_stage_chain_addressA`, `RawFileAddress=0x43AB9AC8`).
+- **Data-сегмент собирается отдельно:** `Common/BadUpdateExploit-Data.asm` (обёртка над `BadUpdateExploit_Data_h.asm` + `BadUpdateExploit_Data.asm`) → `Common/BadUpdateExploit-Data.bin`, который Stage1 и загружает.
+- **Stage3 переписан на C++** и линкуется через `Stage3/ObjLink` (C#/.NET линкер, big-endian COFF). Ассемблерный `Stage3/BadUpdateExploit-3rdStage.asm` и `Stage3/BadUpdatePoc.cpp` удалены; вместо них — `Stage3/BadUpdateExploit/BadUpdateExploit.cpp`, `ExploitData.h` и `Utilities/`. Готовый prebuilt `BadUpdateExploit-3rdStage.bin` — 6768 Б (архитектура v1.3; старый ASM-Stage3 паддился до `0x10000` байт `4E 80 00 20`).
+- **Cipher-text lookup table.** В Stage2 добавлены `BadUpdateExploit-2ndStage-BuildCipherTextTable.asm`, `...-FindCipherTextCollision.asm` и `...-RepairBootAnimation.asm`; в `Common/` — `BadUpdateExploit-BootAnimHelperGadgets.asm`, `BadUpdateExploit-MemcpyCipherText.asm` (замена `MemcpyCipherText.asm`), `KernelExports_Retail_17559.asm` и `Xam_Retail_17559.asm`.
+- **Boot-animation recovery** выполняется новым кодом Stage2/Stage4; не отключать, иначе консоль останется без `bootanim.xex`.
+
+Сборка: `build_exploit.bat AVATAR|RBB [RETAIL_BUILD|DEBUG_BUILD] [MU1]`. Цель `AVATAR` использует `GAME_INC_DIR=Stage1\Avatar` и `STAGE3_BASE_ADDR=90110000`; `GAME_SAVE_EXPLOIT=1` передаётся `BadUpdateExploit-Data.asm`, Stage2, `Stage3/symbol_table.asm` и (только для цели `AVATAR`) Stage0/Stage1, а Stage4 его **не получает**. Stage0 и Stage1 собираются только для цели `AVATAR` (`build_exploit.bat:51-65`). Собираются `BadUpdateExploit-Data.bin`, Stage2, `Stage3/symbol_table.asm`, Stage4, а для `AVATAR` ещё Stage0 и Stage1; результат копируется в `bin/<CONFIG>/<GAME>`. Stage3 линкуется через `Tools\ObjLink\ObjLink.exe`, если есть он и `Stage3\BadUpdateExploit.obj`; иначе шаг ObjLink пропускается и берётся готовый `Stage3\BadUpdateExploit-3rdStage.bin`. Avatar item и игровые сейвы после правок Stage1/Stage2 нужно **пересобрать**.
+
+## Что нового для ABadMemUnit v1.3
+
+- **Mu0/Mu1.** Для AVATAR пути по умолчанию — `\Device\Mu0\BadUpdatePayloaded\...` (в `Stage1/Avatar/BadUpdateExploit.asm`: `_stage2_data_file_path`, `_stage2_payload_file_path`; в `Common/BadUpdateExploit_Data.asm`: `_hdd_symlink_path_str`, `_stage3_payload_file_path`). Третий аргумент `MU1` у `build_exploit.bat` добавляет `--defsym MU1=1` и переключает пути на `\Device\Mu1\BadUpdatePayloaded\...`. Для не-AVATAR (RBB/THAW) оставлены старые `Mass0`/`Harddisk0`-пути.
+- **Профиль и слот Stage1.** Профиль: `Content/E0002FF78DFBDE7B/FFFE07D1/00010000/E0002FF78DFBDE7B`. Avatar item начинается на `0x2a000`, Stage1 пишется на `0x2c200` (avatar item +`0x2200`), текущий размер Stage1 — 1344 Б; слот до `0x2e77b` (~9595 Б), Stage1 не должен превышать слот.
+- **Payload для MU** (`BadUpdatePayloaded\`): `BadUpdateExploit-Data.bin`, `BadUpdateExploit-2ndStage.bin`, `BadUpdateExploit-3rdStage.bin`, `BadUpdateExploit-4thStage.bin`, `GamerProfile.xex`, `update_data.bin`, `xke_update.bin`.
+- **Готовые каталоги релизов:** `/mnt/storage/Xbox 360/Modding/AbadAvatar's/ABadMemUnit-v1.3-Mu0` и `...-Mu1` (payload и `GamerProfile.xex` обновлены).
+
+Полётная проверка — **вручную на консоли, оффлайн**: сначала отключить Ethernet и Wi-Fi, не логиниться в профиль эксплойта. Эксплойт непостоянный, вероятность успеха ~30%, дашборд только 17559.
 
 # Below is the original Bad Update README
 
@@ -38,8 +59,8 @@ To run the Bad Update exploit you'll need one of the supported games listed abov
 3. Copy the contents of the folder matching the game you want to use for the exploit to the root of the USB stick.
     * If you're using Tony Hawk's American Wasteland copy the contents of the Tony Hawk's American Wasteland folder to the root of the USB stick.
     * If you're using Rock Band Blitz copy the contents of the Rock Band Blitz folder to the root of the USB stick.
-    * The root of the USB stick should contain the following files/folders: BadUpdatePayload, Content, name.txt.
-4. Place the unsigned executable you want to run when the exploit triggers into the BadUpdatePayload folder on the USB stick and name it "default.xex" (replace any existing file in the folder). This xex file must be in retail format and have all restrictions removed (see the wiki for how to do this).
+    * The root of the USB stick should contain the following files/folders: BadUpdatePayloaded, Content, name.txt.
+4. Place the unsigned executable you want to run when the exploit triggers into the BadUpdatePayloaded folder on the USB stick and name it "default.xex" (replace any existing file in the folder). This xex file must be in retail format and have all restrictions removed (see the wiki for how to do this).
 5. Insert the USB stick into your Xbox 360 console and power it on.
 6. Sign into the Player 1 profile and run the game you're using to trigger the exploit.
     * If you're using Rock Band Blitz, there is no profile included. You can use any local/offline profile, or run the game completely signed out.
