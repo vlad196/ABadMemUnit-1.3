@@ -137,6 +137,25 @@ def check_build_script():
     if "AVATAR" not in bat:
         warn("Build script has no AVATAR game target (pre-existing)")
 
+    # New Stage1/Avatar payload layout (PAYLOAD: symlink, renamed avatar outputs).
+    if "MU_DEFSYM" in bat:
+        err("Build script still references removed MU_DEFSYM")
+    for dest in ["BadUpdateExploit-Avatar-Data.bin",
+                 "BadUpdateExploit-Avatar-2ndStage.bin",
+                 "BadUpdateExploit-Avatar-3rdStage.bin"]:
+        if dest in bat:
+            ok(f"Build script output name: {dest}")
+        else:
+            err(f"Build script missing AVATAR output name: {dest}")
+    if 'copy "%~dp0Stage1\\%GAME_NAME%\\Stage0.bin"' in bat:
+        ok("Build script copies Stage0.bin (not Stage0.asm)")
+    else:
+        err("Build script does not copy Stage0.bin")
+    if "skip_stage3" in bat and "XEDK" in bat and "ObjLink" in bat:
+        ok("Build script has conditional Stage3 C++/ObjLink step")
+    else:
+        warn("Build script Stage3 conditional step markers not detected")
+
 # ============================================================
 # 7. C++ FILES: brace balance + includes
 # ============================================================
@@ -198,6 +217,8 @@ def check_files():
         "Stage1/Avatar/Stage0.asm", "Stage1/Avatar/Avatar.asm", "Stage1/Avatar/BadUpdateExploit.asm",
         "Common/BuildConfig.asm", "Stage4/BadUpdateExploit-4thStage.asm", "Stage3/symbol_table.asm",
         "Common/GetPayloadCipherText.asm", "Common/GetPayloadCipherText_Macros.asm", "Common/Gadgets.asm",
+        "Common/BadUpdateExploit-Data.asm", "Common/BadUpdateExploit_Data.asm",
+        "Common/BadUpdateExploit_Data_h.asm",
     ]
     for f in new_files:
         ok(f"Present: {f}") if (REPO/f).exists() else err(f"MISSING: {f}")
@@ -328,6 +349,22 @@ def check_stale():
     ok("Stale include check complete")
 
 # ============================================================
+# 16. PAYLOAD PATHS (Stage1/Avatar + Data)
+# ============================================================
+def check_payload_paths():
+    stage1 = read_asm("Stage1/Avatar/BadUpdateExploit.asm")
+    data = read_asm("Common/BadUpdateExploit_Data.asm")
+    # Actual targets resolved through the PAYLOAD: symlink.
+    for needle in ["\\\\System??\\\\PAYLOAD:", "BadUpdateExploit-Avatar-Data.bin",
+                   "BadUpdateExploit-Avatar-2ndStage.bin"]:
+        if needle in stage1: ok(f"Stage1/Avatar payload marker: {needle}")
+        else: err(f"Stage1/Avatar missing payload marker: {needle}")
+    if "BadUpdateExploit-Avatar-3rdStage.bin" in data:
+        ok("Data references BadUpdateExploit-Avatar-3rdStage.bin")
+    else:
+        err("Data missing BadUpdateExploit-Avatar-3rdStage.bin path")
+
+# ============================================================
 # RUN
 # ============================================================
 print("=" * 70)
@@ -351,6 +388,7 @@ for name, check in [
     ("Stage2 include tree", check_stage2_includes),
     ("Symbol cross-reference", check_symbols),
     ("Stale file check", check_stale),
+    ("Payload paths", check_payload_paths),
 ]:
     print(f"  [{name}]")
     check()
