@@ -33,6 +33,7 @@ Build: `build_exploit.bat AVATAR|RBB [RETAIL_BUILD|DEBUG_BUILD] [MU1]`. The `AVA
 - **Profile and Stage1 slot.** Profile: `Content/E0002FF78DFBDE7B/FFFE07D1/00010000/E0002FF78DFBDE7B`. The avatar item starts at `0x2a000`, Stage1 is written at `0x2c200` (avatar item +`0x2200`), and the current Stage1 size is 1344 B; the slot extends to `0x2e77b` (~9595 B), and Stage1 must not exceed it.
 - **MU payload** (`BadUpdatePayloaded\`): `BadUpdateExploit-Data.bin`, `BadUpdateExploit-2ndStage.bin`, `BadUpdateExploit-3rdStage.bin`, `BadUpdateExploit-4thStage.bin`, `GamerProfile.xex`, `update_data.bin`, `xke_update.bin`.
 - **Ready-made release directories:** `/mnt/storage/Xbox 360/Modding/AbadAvatar's/ABadMemUnit-v1.3-Mu0` and `...-Mu1` (payload and `GamerProfile.xex` updated).
+- **Dashlaunch config.** The `launch.ini` bundled in the `ABadMemUnit-v1.3-Mu0/Mu1` packages is customized for Memory Unit paths (`Mu:\Xbdm.xex`, `Mu:\JRPC2.xex`, `Mu:\Content\...`, etc.) and sets `liveblock = false`, whereas the default `launch.ini` from XeUnshackle-Max v1.0.0 sets `liveblock = true`. Change the value according to your setup if needed.
 
 Flight testing is done **manually on the console, offline**: first disconnect Ethernet and Wi-Fi, and do not sign in to the exploit profile. The exploit is non-persistent, the success rate is ~30%, and the dashboard must be 17559.
 
