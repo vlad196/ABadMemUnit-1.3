@@ -2,8 +2,9 @@
 
 **BadUpdate v1.3** ported to the Memory Unit-based ABadAvatar entry point for
 dashboard **17559**. This is a fixed re-release of v1.3 (same tag): the first
-v1.3 package did not launch because its profile was invalid. Only the left
-Memory Unit port (Mu0) is supported.
+v1.3 package did not launch because its profile was invalid. The released
+build is for the left Memory Unit port (Mu0); Mu1 is not included (see
+"Why Mu1 is not included" below).
 
 ## Why the first v1.3 release did not work
 
@@ -34,7 +35,7 @@ Memory Unit port (Mu0) is supported.
   `second_stage_chain_addressA` (`0x43270000`), then performs a stack pivot.
 - The payload directory is `BadUpdatePayload` (9 files) and the AVATAR binaries
   use the `BadUpdateExploit-Avatar-*` names.
-- Only Mu0 (left/first slot) is supported. Mu1 is not supported and its asset
+- Only Mu0 (left/first slot) is shipped; Mu1 is not included and its asset
   and directory were removed from the release.
 - Packaged beta was flight-tested successfully on hardware on Mu0: ~95%
   success in ~2 seconds.
@@ -49,6 +50,37 @@ The archive has a single root directory `ABadMemUnit-v1.3-Mu0/` containing
 `BadUpdatePayload/` (9 files), `Content/` (with the signed beta profile),
 `name.txt`, `ExtendedSystem.Partition`, `launch.ini`, `README - IMPORTANT.txt`
 and the bundled applications/homebrew.
+
+## Why Mu1 is not included
+
+Mu0 and Mu1 are the same project/container and differ only in the device path
+in the Stage1 avatar item (`\Device\Mu0\BadUpdatePayload` vs
+`\Device\Mu1\BadUpdatePayload`). They are alternative packages: they are not
+used together and do not fall back to each other. No Mu1 asset is shipped
+because:
+
+- The original `GamzMaka12/ABadMemUnit` repository does not publish a signed
+  Mu1 profile for v1.3 (no profiles or signing scripts; the old `aBadMu1.zip`
+  release contains an ABadAvatar 1.0 profile, incompatible with v1.3-beta).
+- The signed `bibarub/ABadAvatar_v1.3-beta` profile has only the `Mu0` path in
+  Stage1 (Stage1 searches Mass0 → Mu0 → Harddisk0).
+- The profile is a CON/STFS package with SHA-1 block hash tables and an
+  RSA-1024 signature, so a one-byte hex edit without recomputing hashes and
+  re-signing invalidates it.
+
+To make a Mu1 profile yourself (full steps in `README.md`):
+
+1. Start from the shipped signed v1.3 profile
+   (`sha256 4cb76f51c179993e382f5055fc4f72a027e1e75cd20ef03e929716cca5c1cfa0`).
+2. Change `0x30` → `0x31` at offset `0x2e2fe` (`\Device\Mu0\BadUpdatePayload`
+   → `\Device\Mu1\BadUpdatePayload`; block `0x2e000`).
+3. Recalculate the STFS SHA-1 of block `0x2e000`, its hash-table entry, the
+   affected tables/top hash and the header hash (`0x344..0xA000`).
+4. Re-sign the CON header (`0x22C..0x344`, PKCS#1 v1.5 SHA-1) with the genuine
+   key of your own console (`XeKeysConsolePrivateKeySign` or your own
+   keyvault; never use someone else's keys) and verify hashes/signature.
+5. Put the profile on the Mu1 memory unit with the same 9 `BadUpdatePayload`
+   files.
 
 ## Highlights
 
