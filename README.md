@@ -1,4 +1,4 @@
-This is a hex edited version of aBadAvatar/BadUpdate to work off of Memory Unit's! You must plug it into the first slot as I have shown in releases. Apparently the Memory Unit calls are hard coded per port (Mu0 and Mu1). Please put your dashboards on your HDD's or elsewhere. Aurora took up over 300MB's with its data from cover arts and such. default.xex (XeUnshackled) was included here and that's my fault. Thanks Byrom90! (https://github.com/Byrom90/XeUnshackle) 
+This is a hex edited version of aBadAvatar/BadUpdate to work off of Memory Unit's! You must plug it into the first slot as I have shown in releases. Apparently the Memory Unit calls are hard coded per port (Mu0 and Mu1). Please put your dashboards on your HDD's or elsewhere. Aurora took up over 300MB's with its data from cover arts and such. default.xex (XeUnshackled) was included here and that's my fault. Thanks Byrom90! (https://github.com/Byrom90/XeUnshackle) The included payload is now XeUnshackle-Max v1.0.0, a fork by klofi (https://github.com/klofi/XeUnshackle-Max), with credit to Byrom90 for the original XeUnshackle. 
 
 # Ramblings
 
@@ -8,7 +8,7 @@ It appears it's a multistep compile. You have to compile ObjLink.exe properly th
 
 A real README will come shortly, but until then:
 - Ensure your console has the Avatar update data. If you don't have an HDD, you may need to install the official offline System Update 17559 on a formatted USB. **Don't use LIVE to update, just in case Microsoft decides to patch this.**
-- A `default.xex` (e.g. XeUnshackle or FreeMyXe) may be included in the release/project; if you want a different payload, put your own `default.xex` in the `BadUpdatePayloaded` folder (replacing any existing one)
+- A `default.xex` (e.g. XeUnshackle, XeUnshackle-Max (https://github.com/klofi/XeUnshackle-Max) or FreeMyXe) may be included in the release/project; if you want a different payload, put your own `default.xex` in the `BadUpdatePayloaded` folder (replacing any existing one)
 - You can tell if the exploit is running by moving the cursor on the profile select screen. Additionally, the 2 LEDs on the ROL will occasionally swap. Attempting to back out of the selection screen or log in at this point will interfere with the exploit.
 - Don't log in to the exploit profile, **especially while on LIVE**. There is a PIN set to prevent accidental logins.
 - You should ensure that you are disconnected from both Wi-Fi and Ethernet before using this exploit to prevent LIVE bans. Ethernet is easy, but Wi-Fi requires you to either disconnect before turning off your console, or sacrifice the cold boot aspect (or just don't hook up the 360 to the internet at all).

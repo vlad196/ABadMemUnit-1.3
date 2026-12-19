@@ -9,15 +9,26 @@ or hard disk; the Memory Unit paths are hard-coded per port (Mu0 and Mu1).
 
 | Asset | Description | Size | SHA-256 |
 | --- | --- | --- | --- |
-| `ABadMemUnit-v1.3-Mu0.zip` | Mu0 Memory Unit port (`\Device\Mu0\BadUpdatePayloaded\...`) | 124,939,160 bytes (119.2 MiB) | `68e7a0c8f940898228349bfa063723dcd6b52f346ec6ecfdc0b44fcc5ab366be` |
-| `ABadMemUnit-v1.3-Mu1.zip` | Mu1 Memory Unit port (`\Device\Mu1\BadUpdatePayloaded\...`) | 124,963,125 bytes (119.2 MiB) | `4ec9ad08b590f781edf6db6bc26c137b3e78eb1d4b3ebc504f1a4d24b18114d9` |
+| `ABadMemUnit-v1.3-Mu0.zip` | Mu0 Memory Unit port (`\Device\Mu0\BadUpdatePayloaded\...`) | 124,939,087 bytes (119.2 MiB) | `352a6ef068eb47e682c375048f82104cd0a5f0522c3dc3be65c096d25de333c8` |
+| `ABadMemUnit-v1.3-Mu1.zip` | Mu1 Memory Unit port (`\Device\Mu1\BadUpdatePayloaded\...`) | 124,963,052 bytes (119.2 MiB) | `d806613fa6dfcfb4c8d3b857b934c63328002c1d88343f9a6341c0da5200a400` |
 
 Each archive has a single root directory (`ABadMemUnit-v1.3-Mu0/` or
 `ABadMemUnit-v1.3-Mu1/`) containing `BadUpdatePayloaded/`, `Content/`,
-`name.txt`, `ExtendedSystem.Partition` and the bundled applications/homebrew.
+`name.txt`, `ExtendedSystem.Partition`, `README - IMPORTANT.txt` and the
+bundled applications/homebrew.
 
 ## Highlights and what changed
 
+- **Payload switched to XeUnshackle-Max v1.0.0.** Releases now ship
+  XeUnshackle-Max v1.0.0 (`https://github.com/klofi/XeUnshackle-Max`,
+  `BadUpdatePayloaded/default.xex` SHA-256
+  `73a564354dfeced5b59aae61c0ed97ecc774d62f30af916f1f711d94e2dc9650`)
+  instead of the old XeUnshackle BETA v1.03. Max resolves its files via the
+  `GAME:` path (the directory next to `default.xex`), so it is compatible with
+  `BadUpdatePayloaded` on Mu0/Mu1. The Mu-customized `launch.ini` and the bundled
+  `Xbdm.xex`, `JRPC2.xex` and `BadStorage.xex.dll` are preserved (Max does not
+  include Xbdm, but JRPC2 requires it). The Max `README - IMPORTANT.txt` is
+  added to both packages.
 - **Compact Stage1 loader.** `Stage1/Avatar/BadUpdateExploit.asm` uses
   ROP/`XeKeysReadFile` to read `BadUpdateExploit-Data.bin` into
   `RuntimeDataSegmentAddress` (`0x43570000`) and
@@ -89,3 +100,7 @@ Each archive has a single root directory (`ABadMemUnit-v1.3-Mu0/` or
 - `python3 validate_final.py`: `53 PASS, 3 WARN, 0 ERROR` on the tagged tree.
 - Archive checksums are listed in the Assets table above; both zips pass
   `unzip -t`, contain a single root directory and match their Mu0/Mu1 paths.
+- `BadUpdatePayloaded/default.xex` (SHA-256
+  `73a564354dfeced5b59aae61c0ed97ecc774d62f30af916f1f711d94e2dc9650`) is taken
+  from the official GitHub release `XeUnshackle-Max-v1.0.0.zip` (SHA-256
+  `838cf16450790601158265c22c84d90c1f9ffff7ba07854b9781722dba2328e4`).
