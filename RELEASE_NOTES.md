@@ -1,98 +1,46 @@
-# ABadMemUnit v1.3
+# ABadMemUnit v1.3 (Universal)
 
 **BadUpdate v1.3** ported to the Memory Unit-based ABadAvatar entry point for
-dashboard **17559**. This is a fixed re-release of v1.3 (same tag): the first
-v1.3 package did not launch because its profile was invalid. The released
-build is for the left Memory Unit port (Mu0); Mu1 is not included (see
-"Why Mu1 is not included" below).
-
-## Why the first v1.3 release did not work
-
-- The profile `Content/E0002FF78DFBDE7B/FFFE07D1/00010000/E0002FF78DFBDE7B` is a
-  signed CON/STFS package with SHA-1 block hash tables and an RSA-1024
-  signature.
-- The first v1.3 package took an old profile and hex-edited Stage1 into the
-  avatar item without recalculating the STFS block hashes (block `0x2c000` and
-  the tables around `0xa300`/`0x28048`) and without re-signing with the console
-  key (`XeKeysConsolePrivateKeySign`).
-- As a result the block hash did not match the table (`sha1(block 0x2c000)` was
-  `fc82da60…` instead of the expected `f228a166…`), the package was invalid,
-  the console did not expose the avatar item, and the exploit never launched.
-
-## Fix
-
-- The release now uses the signed beta profile from `ABadAvatar_v1.3-beta.zip`
-  (SHA-256 `4cb76f51c179993e382f5055fc4f72a027e1e75cd20ef03e929716cca5c1cfa0`,
-  335872 bytes), copied as-is; its block hashes and signature are valid.
-- Code is synchronized with `bibarub/Xbox360BadUpdate` branch
-  `avatar-v1.3-mine` (the working `ABadAvatar v1.3-beta`).
-- Stage1 is a multi-device loader: it creates the `PAYLOAD:` symlinks
-  (`\??\PAYLOAD:` / `\System??\PAYLOAD:`) and tries
-  `\Device\Mass0\BadUpdatePayload` → `\Device\Mu0\BadUpdatePayload` →
-  `\Device\Harddisk0\Partition1\BadUpdatePayload`; it reads
-  `BadUpdateExploit-Avatar-Data.bin` (884 B) into `RuntimeDataSegmentAddress`
-  (`0x43570000`) and `BadUpdateExploit-Avatar-2ndStage.bin` (362576 B) into
-  `second_stage_chain_addressA` (`0x43270000`), then performs a stack pivot.
-- The payload directory is `BadUpdatePayload` (9 files) and the AVATAR binaries
-  use the `BadUpdateExploit-Avatar-*` names.
-- Only Mu0 (left/first slot) is shipped; Mu1 is not included and its asset
-  and directory were removed from the release.
-- Packaged beta was flight-tested successfully on hardware on Mu0: ~95%
-  success in ~2 seconds.
+dashboard **17559**. This is the final universal-profile release: one
+ready-made profile works with the Memory Unit in either slot (Mu0 or Mu1), and
+Stage1 searches `\Device\Mu0\BadUpdatePayload` then
+`\Device\Mu1\BadUpdatePayload`. Flight-tested on the console, offline, in both
+Mu0 and Mu1 slots.
 
 ## Assets
 
 | Asset | Description | Size | SHA-256 |
 | --- | --- | --- | --- |
-| `ABadMemUnit-v1.3-Mu0.zip` | Fixed Mu0 Memory Unit release (`\Device\Mu0\BadUpdatePayload\...`, signed beta profile, left/first slot only) | 124,938,151 bytes (119.2 MiB) | `1b5a72094a28579f566d2c09e5057162e8138f349a42133776ee705479141b31` |
+| `ABadMemUnit-v1.3-Universal.zip` | Final universal Memory Unit release (Mu0 and Mu1) | 124,939,151 bytes (119.2 MiB) | `c28b310a22fc80ab5b3835cf0f18b7b5ba181061d09c21cd35401bb15c75ca1a` |
 
-The archive has a single root directory `ABadMemUnit-v1.3-Mu0/` containing
-`BadUpdatePayload/` (9 files), `Content/` (with the signed beta profile),
-`name.txt`, `ExtendedSystem.Partition`, `launch.ini`, `README - IMPORTANT.txt`
-and the bundled applications/homebrew.
+The archive has a single root directory `ABadMemUnit-v1.3-Universal/`
+containing `BadUpdatePayload/` (9 files), `Content/` (with the ready-made
+profile), `name.txt`, `ExtendedSystem.Partition`, `launch.ini`,
+`README - IMPORTANT.txt` and the bundled applications/homebrew. The ready-made
+release directory is
+`/mnt/storage/Xbox 360/Modding/AbadAvatar's/ABadMemUnit-v1.3-Universal`.
 
-## Why Mu1 is not included
+## What's changed
 
-Mu0 and Mu1 are the same project/container and differ only in the device path
-in the Stage1 avatar item (`\Device\Mu0\BadUpdatePayload` vs
-`\Device\Mu1\BadUpdatePayload`). They are alternative packages: they are not
-used together and do not fall back to each other. No Mu1 asset is shipped
-because:
-
-- The original `GamzMaka12/ABadMemUnit` repository does not publish a signed
-  Mu1 profile for v1.3 (no profiles or signing scripts; the old `aBadMu1.zip`
-  release contains an ABadAvatar 1.0 profile, incompatible with v1.3-beta).
-- The signed `bibarub/ABadAvatar_v1.3-beta` profile has only the `Mu0` path in
-  Stage1 (Stage1 searches Mass0 → Mu0 → Harddisk0).
-- The profile is a CON/STFS package with SHA-1 block hash tables and an
-  RSA-1024 signature, so a one-byte hex edit without recomputing hashes and
-  re-signing invalidates it.
-
-To make a Mu1 profile yourself (full steps in `README.md`):
-
-1. Start from the shipped signed v1.3 profile
-   (`sha256 4cb76f51c179993e382f5055fc4f72a027e1e75cd20ef03e929716cca5c1cfa0`).
-2. Change `0x30` → `0x31` at offset `0x2e2fe` (`\Device\Mu0\BadUpdatePayload`
-   → `\Device\Mu1\BadUpdatePayload`; block `0x2e000`).
-3. Recalculate the STFS SHA-1 of block `0x2e000`, its hash-table entry, the
-   affected tables/top hash and the header hash (`0x344..0xA000`).
-4. Re-sign the CON header (`0x22C..0x344`, PKCS#1 v1.5 SHA-1) with the key
-   of your own console (`XeKeysConsolePrivateKeySign` or your own keyvault)
-   or a publicly known community key — the Horizon public key (`con_*`,
-   consoleID `0912ba26e3`, certificate `X803395-001`) is explicitly allowed
-   and is published in open source. Never use personal keys/keyvaults of
-   other people without their explicit permission. Verify hashes/signature.
-5. Put the profile on the Mu1 memory unit with the same 9 `BadUpdatePayload`
-   files.
-
-## Highlights
-
-- **Compact multi-device Stage1 loader.** `Stage1/Avatar/BadUpdateExploit.asm`
-  creates the `PAYLOAD:` symlinks and tries Mass0, Mu0 and Harddisk0 payload
-  locations in that order, reading the Avatar data/2nd-stage files with
-  `XeKeysReadFile` before the stack pivot. `Stage1/Avatar/Avatar.asm` only holds
-  `XPhysicalAlloc`/`XSetThreadProcessor` and the addresses
-  (`RawFileAddress=0x43AB9AC8`).
+- **One universal profile for Mu0 and Mu1.** A single ready-made profile works
+  with the Memory Unit in either slot; a separate Mu1 profile is not needed.
+  Stage1 (`Stage1/Avatar/BadUpdateExploit.asm`, 6212 bytes) creates the
+  `PAYLOAD:` symlinks (`\??\PAYLOAD:` / `\System??\PAYLOAD:`) and tries
+  `\Device\Mu0\BadUpdatePayload` → `\Device\Mu1\BadUpdatePayload`; the payload
+  must be on the Memory Unit, and Mu0 has priority if both slots are populated.
+- **Stage1 loader.** Stage1 reads `BadUpdateExploit-Avatar-Data.bin` (884 B)
+  into `RuntimeDataSegmentAddress` (`0x43570000`) and
+  `BadUpdateExploit-Avatar-2ndStage.bin` (362576 B) into
+  `second_stage_chain_addressA` (`0x43270000`), then performs a stack pivot.
+  `Stage1/Avatar/Avatar.asm` only holds `XPhysicalAlloc`/
+  `XSetThreadProcessor` and the addresses (`RawFileAddress=0x43AB9AC8`).
+- **Profile and payload.** The ready-made profile
+  `Content/E0002FF78DFBDE7B/FFFE07D1/00010000/E0002FF78DFBDE7B` is 335872 bytes
+  and is used as-is. Do not modify the profile file. The payload directory is
+  `BadUpdatePayload` (9 files) and the AVATAR binaries use the
+  `BadUpdateExploit-Avatar-*` names.
+- **Code synchronization.** Sources are synchronized with
+  `bibarub/Xbox360BadUpdate` branch `avatar-v1.3-mine`.
 - **Separate data segment.** `Common/BadUpdateExploit-Data.asm` wraps
   `BadUpdateExploit_Data_h.asm` + `BadUpdateExploit_Data.asm` and produces
   `BadUpdateExploit-Avatar-Data.bin`.
@@ -112,19 +60,29 @@ To make a Mu1 profile yourself (full steps in `README.md`):
   `BadUpdateExploit-Avatar-2ndStage.bin` and
   `BadUpdateExploit-Avatar-3rdStage.bin`.
 
-## Installation
+## Memory Unit slots (Mu0 and Mu1)
+
+Stage1 tries `\Device\Mu0\BadUpdatePayload` first and then
+`\Device\Mu1\BadUpdatePayload`, so one profile covers both slots. The
+`BadUpdatePayload` folder (9 files) must be on the Memory Unit inserted in the
+Mu0 or Mu1 slot; if both Memory Units are present, Mu0 has priority.
+
+## Requirements and installation
 
 1. Dashboard **17559** with the Avatar update data is required.
-2. Disconnect Ethernet and Wi-Fi, and turn **auto sign-in off** (the profile
+2. Disconnect Ethernet and Wi-Fi, and turn **auto login off** (the profile
    selection screen must appear).
-3. Insert the Memory Unit into the **left/first slot (Mu0)**.
-4. Extract `ABadMemUnit-v1.3-Mu0.zip` and copy the contents of the root folder
-   `ABadMemUnit-v1.3-Mu0/` (`BadUpdatePayload/`, `Content/`, `launch.ini`, etc.)
-   to the root of the Memory Unit.
-5. The avatar item/Stage1 is already valid in the included signed profile.
-   `BadUpdatePayload/default.xex` is XeUnshackle-Max v1.0.0 and may be replaced
-   with your own retail `default.xex`.
-6. Do not sign in to the exploit profile. Do not move or delete the profile or
+3. Insert the Memory Unit into either slot (Mu0 or Mu1; if both are present,
+   Mu0 has priority).
+4. Extract `ABadMemUnit-v1.3-Universal.zip` and copy the contents of the root
+   folder `ABadMemUnit-v1.3-Universal/` (`BadUpdatePayload/`, `Content/`,
+   `launch.ini`, etc.) to the root of the Memory Unit. Make sure
+   `BadUpdatePayload/` is on the Memory Unit.
+5. The avatar item/Stage1 is already in the included ready-made profile. Do
+   not modify the profile file; use the ready-made profile from the release
+   as-is. `BadUpdatePayload/default.xex` is XeUnshackle-Max v1.0.0 and may be
+   replaced with your own retail `default.xex`.
+6. Do not log in to the exploit profile. Do not move or delete the profile or
    `BadUpdatePayload` after launch. The exploit is non-persistent and lives only
    until the console is powered off or rebooted.
 
@@ -151,19 +109,18 @@ To make a Mu1 profile yourself (full steps in `README.md`):
 - `BadStorage.xex.dll` — 28672 B, SHA-256
   `a94eb5a71af2c4fb8960b6d7dcb6aa34845d41b9b928ec7431969d75e2dbfde2`
 
-`Content/E0002FF78DFBDE7B/FFFE07D1/00010000/E0002FF78DFBDE7B` — signed beta
-profile, 335872 B, SHA-256
-`4cb76f51c179993e382f5055fc4f72a027e1e75cd20ef03e929716cca5c1cfa0`.
+`Content/E0002FF78DFBDE7B/FFFE07D1/00010000/E0002FF78DFBDE7B` — the ready-made
+profile, 335872 B. Do not modify the profile file; use it as-is.
 
 ## Verification
 
 - `python3 validate_final.py`: `65 PASS, 3 WARN, 0 ERROR`.
-- `unzip -t ABadMemUnit-v1.3-Mu0.zip` passes; the archive has a single root
-  directory `ABadMemUnit-v1.3-Mu0/`; `BadUpdatePayload/` contains 9 files with
-  the SHA-256 values listed above; the profile SHA-256 matches
-  `4cb76f51…c1cfa0`; no old payload directory or old file names remain.
-- Hardware flight test of the beta package on Mu0 succeeded (offline, left/first
-  slot): ~95% success in ~2 seconds.
+- `unzip -t ABadMemUnit-v1.3-Universal.zip` passes; the archive has a single
+  root directory `ABadMemUnit-v1.3-Universal/`; `BadUpdatePayload/` contains 9
+  files with the SHA-256 values listed above; no old payload directory or old
+  file names remain.
+- Hardware flight test of this universal-profile release succeeded on the
+  console, offline, with the Memory Unit in **both Mu0 and Mu1** slots.
 - Stage3 uses the prebuilt binary from upstream v1.3; rebuilding Stage3 from
   C++ requires the Xbox 360 XDK, ObjLink and `Stage3/BadUpdateExploit.obj`.
 
@@ -172,7 +129,8 @@ profile, 335872 B, SHA-256
 - **Dashboard 17559 only.** Do not use with other kernel versions.
 - **Non-persistent exploit.** It lives only until the console is powered off or
   rebooted.
-- **Offline only.** Disconnect Ethernet and Wi-Fi before use, do not sign in to
+- **Offline only.** Disconnect Ethernet and Wi-Fi before use, do not log in to
   the exploit profile, and never use this on Xbox LIVE.
-- **Mu0 only.** Use the left/first Memory Unit slot; do not move or delete the
-  profile or `BadUpdatePayload` after launch.
+- **Memory Unit only.** The profile works in either Memory Unit slot (Mu0 or
+  Mu1); `BadUpdatePayload` must be on the Memory Unit. Do not move or delete
+  the profile or `BadUpdatePayload` after launch.
