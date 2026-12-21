@@ -76,9 +76,12 @@ To make a Mu1 profile yourself (full steps in `README.md`):
    → `\Device\Mu1\BadUpdatePayload`; block `0x2e000`).
 3. Recalculate the STFS SHA-1 of block `0x2e000`, its hash-table entry, the
    affected tables/top hash and the header hash (`0x344..0xA000`).
-4. Re-sign the CON header (`0x22C..0x344`, PKCS#1 v1.5 SHA-1) with the genuine
-   key of your own console (`XeKeysConsolePrivateKeySign` or your own
-   keyvault; never use someone else's keys) and verify hashes/signature.
+4. Re-sign the CON header (`0x22C..0x344`, PKCS#1 v1.5 SHA-1) with the key
+   of your own console (`XeKeysConsolePrivateKeySign` or your own keyvault)
+   or a publicly known community key — the Horizon public key (`con_*`,
+   consoleID `0912ba26e3`, certificate `X803395-001`) is explicitly allowed
+   and is published in open source. Never use personal keys/keyvaults of
+   other people without their explicit permission. Verify hashes/signature.
 5. Put the profile on the Mu1 memory unit with the same 9 `BadUpdatePayload`
    files.
 
